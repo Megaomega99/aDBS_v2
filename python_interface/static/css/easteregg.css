@@ -1,0 +1,220 @@
+/* ================================================================
+   Megaomega Easter Egg — Neural Burst Animation
+   ================================================================ */
+
+#mo-egg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#mo-egg-overlay.visible { opacity: 1; }
+
+#mo-egg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mo-center {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  pointer-events: none;
+}
+
+/* Rings */
+.mo-rings {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.mo-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+.mo-ring-1 { width: 160px; height: 160px; border-color: rgba(232,96,31,0.6); animation: mo-ring-pulse 2.4s ease-out 0.5s infinite; }
+.mo-ring-2 { width: 220px; height: 220px; border-color: rgba(232,96,31,0.35); animation: mo-ring-pulse 2.4s ease-out 0.9s infinite; }
+.mo-ring-3 { width: 290px; height: 290px; border-color: rgba(255,140,66,0.2); animation: mo-ring-pulse 2.4s ease-out 1.3s infinite; }
+.mo-ring-4 { width: 370px; height: 370px; border-color: rgba(232,96,31,0.1); animation: mo-ring-pulse 2.4s ease-out 1.7s infinite; }
+
+@keyframes mo-ring-pulse {
+  0%   { opacity: 0; transform: translate(-50%,-50%) scale(0.7); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%,-50%) scale(1.2); }
+}
+
+/* Logo */
+.mo-logo-wrap {
+  position: relative;
+  width: 140px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mo-logo-img {
+  height: 70px;
+  width: auto;
+  animation: mo-logo-glow 1.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 8px rgba(232,96,31,0.5));
+}
+
+@keyframes mo-logo-glow {
+  from { filter: drop-shadow(0 0 6px rgba(232,96,31,0.4)) brightness(0.95); }
+  to   { filter: drop-shadow(0 0 22px rgba(232,96,31,0.9)) drop-shadow(0 0 40px rgba(255,140,66,0.4)) brightness(1.1); }
+}
+
+/* Scan line over logo */
+.mo-scan {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mo-scan::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(232,96,31,0.8), transparent);
+  animation: mo-scan-line 2s linear infinite;
+  box-shadow: 0 0 8px rgba(232,96,31,0.6);
+}
+
+@keyframes mo-scan-line {
+  0%   { top: -2px; opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Text */
+.mo-brand-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: transparent;
+  background: linear-gradient(135deg, #ff8c42, #e8601f, #ffb347);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  animation: mo-text-in 0.6s ease 1s both;
+  text-transform: uppercase;
+}
+
+.mo-sub-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase;
+  animation: mo-text-in 0.6s ease 1.4s both;
+}
+
+@keyframes mo-text-in {
+  from { opacity: 0; transform: translateY(10px); letter-spacing: 0.8em; }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* HUD corner decorations */
+.mo-hud-corner {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  animation: mo-hud-in 0.4s ease 0.8s both;
+}
+
+.mo-hud-tl { top: 20px; left: 20px; border-top: 1.5px solid rgba(232,96,31,0.6); border-left: 1.5px solid rgba(232,96,31,0.6); }
+.mo-hud-tr { top: 20px; right: 20px; border-top: 1.5px solid rgba(232,96,31,0.6); border-right: 1.5px solid rgba(232,96,31,0.6); }
+.mo-hud-bl { bottom: 20px; left: 20px; border-bottom: 1.5px solid rgba(232,96,31,0.6); border-left: 1.5px solid rgba(232,96,31,0.6); }
+.mo-hud-br { bottom: 20px; right: 20px; border-bottom: 1.5px solid rgba(232,96,31,0.6); border-right: 1.5px solid rgba(232,96,31,0.6); }
+
+@keyframes mo-hud-in {
+  from { opacity: 0; } to { opacity: 1; }
+}
+
+/* HUD data lines */
+.mo-hud-data {
+  position: absolute;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  color: rgba(232,96,31,0.45);
+  letter-spacing: 0.05em;
+  animation: mo-hud-in 0.4s ease 1.2s both;
+  line-height: 1.8;
+}
+
+.mo-hud-data.tl { top: 68px; left: 24px; }
+.mo-hud-data.tr { top: 68px; right: 24px; text-align: right; }
+.mo-hud-data.bl { bottom: 68px; left: 24px; }
+.mo-hud-data.br { bottom: 68px; right: 24px; text-align: right; }
+
+/* Close hint */
+.mo-close-hint {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.2);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: mo-hud-in 0.5s ease 3s both;
+}
+
+/* Typewriter cursor */
+.mo-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: rgba(232,96,31,0.8);
+  animation: mo-blink 0.7s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+
+@keyframes mo-blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* EEG strip at bottom */
+.mo-eeg-strip {
+  position: absolute;
+  bottom: 50px;
+  left: 0; right: 0;
+  height: 40px;
+  overflow: hidden;
+  opacity: 0;
+  animation: mo-hud-in 0.5s ease 1.5s both;
+}
+
+.mo-eeg-canvas {
+  width: 100%;
+  height: 100%;
+}

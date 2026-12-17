@@ -1,0 +1,38 @@
+# Target configuration for ESP32-S3-DevKitC-1-N32R16V (ESP32-S3-WROOM-2-N32R16V)
+# 32 MB Octal (OPI) Flash + 16 MB Octal (OPI) PSRAM (1.8 V VDD_SPI)
+# NOTE: GPIOs 33-37 are reserved by Octal Flash/PSRAM and must NOT be used.
+
+CONFIG_IDF_TARGET="esp32s3"
+
+# CPU @ 240 MHz + Performance optimization for real-time DSP
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Octal Flash 32 MB (WROOM-2-N32R16V)
+CONFIG_ESPTOOLPY_OCT_FLASH=y
+CONFIG_ESPTOOLPY_FLASHMODE_OPI=y
+CONFIG_ESPTOOLPY_FLASH_SAMPLE_MODE_DTR=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+
+# Octal PSRAM 16 MB (auto-detected size, Octal mode @ 80 MHz)
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_TYPE_AUTO=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# Custom partition table for 32 MB Flash
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# FreeRTOS 1 kHz tick for finer task scheduling granularity
+CONFIG_FREERTOS_HZ=1000
+
+# Keep ADC continuous DMA ISR in IRAM for deterministic real-time sampling
+CONFIG_ADC_CONTINUOUS_ISR_IRAM_SAFE=y
+
+# Console exclusively on UART0 (DevKitC-1 "UART" port, /dev/ttyUSB0).
+# Native USB-Serial-JTAG ("USB" port, /dev/ttyACM0) is reserved exclusively for
+# the 1000 Hz binary telemetry stream and ASCII control commands.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

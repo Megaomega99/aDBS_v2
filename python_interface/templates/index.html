@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>aDBSinador — aDBS System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/styles-v5.css?v=1">
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+
+<!-- ===== TOPBAR ===== -->
+<header class="app-topbar">
+  <div class="app-brand">a<em>DBS</em>inador</div>
+  <div class="status-rail">
+    <div class="sc" id="sc-connection"><div class="dot"></div><span id="sc-connection-text">No connection</span></div>
+    <div class="sc" id="sc-stream"><div class="dot"></div><span id="sc-stream-text">Stream idle</span></div>
+    <div class="sc" id="sc-recording"><div class="dot"></div><span id="sc-recording-text">Not recording</span></div>
+    <div class="sc param" id="sc-filter"><div class="dot"></div><span id="sc-filter-text">fc — Hz · BW — Hz</span></div>
+    <div class="sc param" id="sc-threshold"><div class="dot"></div><span id="sc-threshold-text">Threshold — mV</span></div>
+    <div class="sc" id="sc-beta"><div class="dot"></div><span id="sc-beta-text">Auto-β OFF</span></div>
+  </div>
+  <img src="/static/images/logo-topbar.png" class="app-logo" alt="Megaomega" title="Megaomega · Engineering for wellbeing">
+</header>
+
+<!-- ===== SECTION TABS ===== -->
+<nav class="section-tabs">
+  <button class="stab active" data-tab="filter" onclick="switchTab('filter')">
+    <div class="sdot"></div>IIR Filter
+  </button>
+  <button class="stab" data-tab="stream" onclick="switchTab('stream')">
+    <div class="sdot"></div>Detection &amp; Stream
+  </button>
+  <button class="stab" data-tab="hfo" onclick="switchTab('hfo')">
+    <div class="sdot"></div>Beta–HFO
+  </button>
+  <div class="tabs-right">
+    <button class="stab-action" id="view-recordings-btn">Recordings</button>
+    <button class="stab-action primary" id="send-btn" disabled>↑ Send to Arduino</button>
+    <button class="stab-action btn-warn" id="reset-arduino-btn" disabled>⚠ Reset</button>
+  </div>
+</nav>
+
+<!-- ===== MAIN BODY ===== -->
+<div class="app-body">
+
+  <!-- =================== CONTROL RAIL =================== -->
+  <aside class="ctrl-rail">
+
+    <div class="rail-topbar">
+      <span class="rail-topbar-title">Controls</span>
+      <button class="rail-collapse-btn" id="rail-toggle" title="Collapse / expand control panel">‹</button>
+    </div>
+
+    <!-- Icons shown when the rail is collapsed -->
+    <div class="rail-stub" id="rail-stub">
+      <div class="rail-stub-item" id="stub-serial" title="Serial connection">SER</div>
+      <div class="rail-stub-item" id="stub-ctx" title="Active tab parameters">PAR</div>
+      <div class="rail-stub-item" id="stub-rec" title="Recording">REC</div>
+    </div>
+
+    <!-- CONNECTION -->
+    <section class="rail-section">
+      <div class="rail-hdr">
+        <span class="rail-hdr-title">Serial Connection</span>
+        <div id="connection-status" class="status-badge status-disconnected">
+          <span class="status-dot"></span>
+          <span class="status-text">Disconnected</span>
+        </div>
+      </div>
+      <div class="rail-body">
+        <div style="display:flex;gap:8px;">
+          <select id="port-select" class="sel-input" style="flex:1;">
+            <option value="">Select a port...</option>
+          </select>
+          <button id="refresh-ports" class="btn btn-icon" title="Refresh ports">↺</button>
+        </div>
+        <button id="connect-btn" class="btn btn-primary"><span class="btn-text">Connect</span></button>
+      </div>
+    </section>
+
+    <!-- FILTER -->
+    <section class="rail-section rail-ctx" id="rail-filter">
+      <div class="rail-hdr"><span class="rail-hdr-title">Filter Parameters</span></div>
+      <div class="rail-body">
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">Center frequency (Hz)</span>
+            <span class="p-val" id="fc-display">30.0</span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="center-freq" min="1" max="500" step="0.5" value="30">
+            <input type="number" id="center-freq-input" class="num-input" min="1" max="500" step="0.5" value="30">
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">Bandwidth (Hz)</span>
+            <span class="p-val" id="bw-display">10.0</span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="bandwidth" min="1" max="100" step="0.5" value="10">
+            <input type="number" id="bandwidth-input" class="num-input" min="1" max="100" step="0.5" value="10">
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-label"><span class="p-name">Q factor (computed)</span></div>
+          <div class="info-display" id="q-factor">3.000</div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Auto Beta Tracking</span>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="auto-beta-toggle" class="toggle-input">
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+        <div id="auto-beta-status" class="auto-beta-status status-inactive">Inactive</div>
+        <div class="toggle-row">
+          <span class="toggle-label">Delay follows tracking</span>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="delay-follows-toggle" class="toggle-input">
+            <div class="toggle-track"></div>
+          </label>
+        </div>
+        <button id="load-defaults" class="btn">↺ Defaults (30 Hz)</button>
+        <button id="calculate-btn" class="btn btn-success"><span class="btn-text">⊞ Compute Coefficients</span></button>
+      </div>
+    </section>
+
+    <!-- DETECTION -->
+    <section class="rail-section rail-ctx" id="rail-stream" hidden>
+      <div class="rail-hdr"><span class="rail-hdr-title">Detection</span></div>
+      <div class="rail-body">
+
+        <div class="p-field" id="estimator-block">
+          <div class="p-label">
+            <span class="p-name">Phase Estimator</span>
+            <span class="p-val" id="estimator-badge">HILBERT127</span>
+          </div>
+          <select id="estimator-select" class="sel-input">
+            <option value="0">0 — Hilbert-127 (12.6 ms FIR)</option>
+            <option value="1">1 — OscillTrack (0-delay LMS)</option>
+            <option value="2">2 — SSPE (Kalman LTI + 95% CI)</option>
+            <option value="3">3 — ecHT (128-pt FIR @ 500 Hz)</option>
+          </select>
+          <span class="hint-text" id="estimator-hint">Zero-phase Hilbert FIR (63-sample delay = 12.6 ms).</span>
+          <div id="sspe-controls" style="display:none;margin-top:6px;gap:6px;flex-direction:column;">
+            <div class="p-label">
+              <span class="p-name">SSPE 95% CI Gate (°)</span>
+              <input type="number" id="sspe-ci-gate" class="num-input" min="0" max="180" step="1" value="10" title="0 disables CI gate">
+            </div>
+            <button id="calibrate-sspe-btn" class="btn btn-primary" style="width:100%;">⚙ Calibrate SSPE (EM)</button>
+            <span class="hint-text" id="sspe-fit-info">Uses last 5 s of 1 kHz stream to fit 3 oscillators + DARE.</span>
+          </div>
+        </div>
+
+        <div class="p-field" id="stim-mode-block">
+          <div class="toggle-row">
+            <span class="toggle-label">Amplitude-based stimulation<br><span class="hint-text">130 Hz · 3 ms · phase ignored</span></span>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="stim-mode-toggle" class="toggle-input">
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+          <span class="hint-text" id="stim-mode-hint">Continuous 130 Hz pulses while Magnitude &gt; Threshold.</span>
+        </div>
+
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">Magnitude Threshold</span>
+            <span class="p-val">
+              <span id="magnitude-threshold-voltage">200.0 mV</span>
+              <span id="magnitude-threshold-counts" class="unit-pill"></span>
+            </span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="magnitude-threshold" min="0.5" max="5000" step="0.5" value="200">
+            <input type="number" id="magnitude-threshold-input" class="num-input" min="0.5" max="5000" step="0.5" value="200">
+          </div>
+          <span id="magnitude-threshold-info" class="hint-text"></span>
+        </div>
+
+        <div class="p-field phase-only">
+          <div class="p-label">
+            <span class="p-name">Phase Threshold (°)</span>
+            <span class="p-val" id="ph-thr-display">10</span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="phase-threshold" min="0.1" max="180" step="0.1" value="10">
+            <input type="number" id="phase-threshold-input" class="num-input" min="0.1" max="180" step="0.1" value="10">
+          </div>
+        </div>
+
+        <div class="p-field phase-only">
+          <div class="p-label">
+            <span class="p-name">Target Phase (°)</span>
+            <span class="p-val" id="ph-tgt-display">0</span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="phase-target" min="-180" max="180" step="0.1" value="0">
+            <input type="number" id="phase-target-input" class="num-input" min="-180" max="180" step="0.1" value="0">
+          </div>
+        </div>
+
+        <div class="p-field phase-only">
+          <div class="p-label">
+            <span class="p-name">Prediction Delay</span>
+            <span class="p-val" id="delay-display">1</span>
+          </div>
+          <div class="p-input-row">
+            <input type="range" id="prediction-delay" min="0" max="2500" step="1" value="1">
+            <input type="number" id="prediction-delay-input" class="num-input" min="0" max="2500" step="1" value="1">
+          </div>
+        </div>
+
+        <div class="p-field">
+          <div class="p-label"><span class="p-name">Time scale</span></div>
+          <select id="time-scale-select" class="sel-input">
+            <option value="0.5">0.5 s</option>
+            <option value="1">1 s</option>
+            <option value="2">2 s</option>
+            <option value="5">5 s</option>
+            <option value="10">10 s</option>
+          </select>
+        </div>
+
+        <div class="p-field">
+          <div class="p-label"><span class="p-name">Y axis — raw and filtered signal</span></div>
+          <select id="y-scale-mode" class="sel-input">
+            <option value="auto">Auto</option>
+            <option value="manual">Manual</option>
+          </select>
+          <div id="y-scale-manual-controls" class="y-scale-manual-controls" style="display:none;">
+            <input type="number" id="y-scale-min" class="y-scale-input" value="0" step="0.1" title="Y min">
+            <span style="color:var(--t3);font-family:var(--font-data);">–</span>
+            <input type="number" id="y-scale-max" class="y-scale-input" value="3.3" step="0.1" title="Y max">
+          </div>
+        </div>
+
+        <button id="toggle-stream" class="btn btn-primary" disabled>▶ Start Stream (1000 Hz)</button>
+        <button id="pause-btn" class="btn-pause" style="width:100%;justify-content:center;">
+          <span class="pause-icon">⏸</span>
+          <span class="play-icon" style="display:none;">▶</span>
+          <span class="btn-text">Pause</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- HFO -->
+    <section class="rail-section rail-ctx" id="rail-hfo" hidden>
+      <div class="rail-hdr">
+        <span class="rail-hdr-title">HFO Parameters</span>
+        <label class="toggle-wrap">
+          <input type="checkbox" id="cfc-enabled" class="toggle-input">
+          <div class="toggle-track"></div>
+        </label>
+      </div>
+      <div class="rail-body">
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">HFO center (Hz)</span>
+            <input type="number" id="hfo-center-freq" class="num-input" value="300" min="50" max="500" step="10">
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">HFO BW (Hz)</span>
+            <input type="number" id="hfo-bandwidth" class="num-input" value="200" min="20" max="400" step="10">
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-label">
+            <span class="p-name">MVL window (s)</span>
+            <span class="p-val"><span id="mvl-window-value">1.00</span> s</span>
+          </div>
+          <input type="range" id="mvl-window" min="0.25" max="5" step="0.25" value="1.0">
+        </div>
+        <button id="apply-cfc" class="btn btn-primary">▶ Apply CFC</button>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="delay-item" style="background:var(--orange-dim);border-color:var(--orange-brd);">
+            <span class="delay-label" title="MVL normalised by the mean HFO amplitude: dimensionless, ≈ half of the modulation depth">MVL norm.</span>
+            <span class="delay-value" style="color:var(--orange);" id="mvl-readout">0.0000</span>
+          </div>
+          <div class="delay-item">
+            <span class="delay-label" title="Canolty raw MVL, amplitude-weighted">Raw MVL</span>
+            <span class="delay-value" id="mvl-mv-readout">0.0 mV</span>
+          </div>
+          <div class="delay-item">
+            <span class="delay-label">Preferred phase</span>
+            <span class="delay-value" id="mvl-phase-readout">0.0°</span>
+          </div>
+        </div>
+
+        <div class="p-field">
+          <div class="p-label"><span class="p-name">MVL time range</span></div>
+          <select id="mvl-time-range" class="sel-input">
+            <option value="10">10 s</option>
+            <option value="30" selected>30 s</option>
+            <option value="60">60 s</option>
+          </select>
+        </div>
+
+        <div class="p-field">
+          <div class="p-label"><span class="p-name">Comodulogram palette</span></div>
+          <select id="pac-palette" class="sel-input">
+            <option value="ember">Ember · uniform luminance</option>
+            <option value="mono">Monochrome amber → white</option>
+            <option value="legacy">Original blue → orange</option>
+          </select>
+        </div>
+
+        <button id="compute-pac-btn" class="btn btn-primary">▶ Compute PAC</button>
+        <div class="delay-item" id="pac-status">
+          <span class="delay-label">PAC</span>
+          <span class="delay-value" id="pac-status-text">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECORDING -->
+    <section class="rail-section">
+      <div class="rail-hdr">
+        <span class="rail-hdr-title">Recording</span>
+        <div id="recording-status" class="recording-status status-idle">
+          <span class="status-dot"></span>
+          <span class="status-text">Not recording</span>
+        </div>
+      </div>
+      <div class="rail-body">
+        <div id="recording-info" style="display:none;" class="recording-info">
+          <div class="info-item">
+            <span class="info-label">File</span>
+            <span class="info-value" id="recording-filename">—</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Samples</span>
+            <span class="info-value" id="recording-samples">0</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Duration</span>
+            <span class="info-value" id="recording-duration">0.0s</span>
+          </div>
+        </div>
+        <input type="text" id="recording-name" class="text-input" placeholder="Name (optional)">
+        <button id="start-recording-btn" class="btn btn-success" disabled>⏺ Start Recording</button>
+        <button id="stop-recording-btn" class="btn btn-danger" disabled style="display:none;">■ Stop Recording</button>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- =================== VIZ PANELS =================== -->
+  <main class="viz">
+
+    <!-- ── IIR FILTER ── -->
+    <div class="tab-panel" id="panel-filter">
+      <div class="filter-grid">
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Bode — Magnitude</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">dB</span>
+              <button class="plot-max-btn" data-max="magnitude-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="magnitude-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">IIR Coefficients (Q15)</span>
+          </div>
+          <div class="coeff-grid">
+            <div class="coeff-item"><span class="coeff-label">b0</span><span class="coeff-value" id="coeff-b0">—</span></div>
+            <div class="coeff-item"><span class="coeff-label">b1</span><span class="coeff-value" id="coeff-b1">—</span></div>
+            <div class="coeff-item"><span class="coeff-label">b2</span><span class="coeff-value" id="coeff-b2">—</span></div>
+            <div class="coeff-item"><span class="coeff-label">a1</span><span class="coeff-value" id="coeff-a1">—</span></div>
+            <div class="coeff-item"><span class="coeff-label">a2</span><span class="coeff-value" id="coeff-a2">—</span></div>
+            <div class="coeff-item highlight">
+              <span class="coeff-label">Recommended delay</span>
+              <span class="coeff-value" id="delay-recommended">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Bode — Phase</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">°</span>
+              <button class="plot-max-btn" data-max="phase-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="phase-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Delay information</span>
+          </div>
+          <div class="delay-list">
+            <div class="delay-item"><span class="delay-label" title="Group delay of the biquad: it delays the ENVELOPE, not the phase. The RBJ band-pass has exactly 0 phase at its center frequency, so it does NOT enter the prediction delay computation.">IIR filter <span style="opacity:.55">(envelope)</span></span><span class="delay-value" id="delay-iir">—</span></div>
+            <div class="delay-item"><span class="delay-label" title="(N-1)/2 = 25 samples. This is the ONLY delay that shifts the phase.">Hilbert filter <span style="opacity:.55">(phase)</span></span><span class="delay-value" id="delay-hilbert">—</span></div>
+            <div class="delay-item"><span class="delay-label">Actual signal period</span><span class="delay-value" id="delay-period">—</span></div>
+            <div class="delay-item"><span class="delay-label">Half period</span><span class="delay-value" id="delay-half-period">—</span></div>
+            <div class="delay-item"><span class="delay-label">½ cycle (integer)</span><span class="delay-value" id="delay-half-samples">—</span></div>
+            <div class="delay-item"><span class="delay-label">Full cycle</span><span class="delay-value" id="delay-full-samples">—</span></div>
+            <div class="delay-item total"><span class="delay-label" title="period − (Hilbert delay mod period). Independent of the bandwidth.">Wait until next target</span><span class="delay-value" id="delay-total">—</span></div>
+            <div class="delay-item"><span class="delay-label">Time</span><span class="delay-value" id="delay-ms">—</span></div>
+            <div class="delay-item rec"><span class="delay-label">Recommended</span><span class="delay-value" id="delay-recommended-2">—</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="console-strip" id="console-strip-filter">
+        <div class="console-status-bar" onclick="toggleConsole('console-strip-filter')">
+          <button class="console-toggle-btn" tabindex="-1">&gt;_</button>
+          <div class="console-last-line" id="console-last-filter">—</div>
+          <span class="console-chevron">▲</span>
+          <button id="clear-console" class="btn-clear-console" title="Clear console" onclick="event.stopPropagation()">×</button>
+        </div>
+        <div class="console-body">
+          <div id="console"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STREAM ── -->
+    <div class="tab-panel" id="panel-stream" hidden>
+
+      <!-- Key readouts -->
+      <div class="kpi-strip">
+        <div class="kpi">
+          <span class="kpi-label">Mean magnitude · 250 ms</span>
+          <div class="kpi-row"><span class="kpi-value kpi-pink" id="kpi-mag">—</span><span class="kpi-unit">mV</span></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Threshold</span>
+          <div class="kpi-row"><span class="kpi-value kpi-orange" id="kpi-thr">—</span><span class="kpi-unit">mV</span></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Time above threshold · 1 s</span>
+          <div class="kpi-row"><span class="kpi-value kpi-green" id="kpi-over">—</span><span class="kpi-unit">%</span></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Pulses · last 10 s</span>
+          <div class="kpi-row"><span class="kpi-value kpi-blue" id="kpi-pulses">—</span><span class="kpi-unit"></span></div>
+        </div>
+      </div>
+
+      <!-- Stream bar -->
+      <div class="stream-bar">
+        <span class="sb-label">T scale</span>
+        <select id="time-scale-select-2" class="sel-sm" onchange="document.getElementById('time-scale-select').value=this.value;document.getElementById('time-scale-select').dispatchEvent(new Event('change'));">
+          <option value="0.5">0.5 s</option>
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+          <option value="5">5 s</option>
+          <option value="10">10 s</option>
+        </select>
+        <div class="sb-sep"></div>
+        <span class="sb-label">Signal Y axis</span>
+        <select id="y-scale-mode-2" class="sel-sm" onchange="document.getElementById('y-scale-mode').value=this.value;document.getElementById('y-scale-mode').dispatchEvent(new Event('change'));">
+          <option value="auto">Auto</option>
+          <option value="manual">Manual</option>
+        </select>
+        <div class="sb-sep"></div>
+        <button id="pause-btn-2" class="btn-pause" onclick="document.getElementById('pause-btn').click();">
+          <span class="pause-icon">⏸</span>
+          <span class="btn-text">Pause</span>
+        </button>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+          <span class="sb-label">Window:</span>
+          <span class="sb-val"><span id="magnitude-window-label">0.5 s</span></span>
+        </div>
+        <span id="phase-window-label" style="display:none;">0.5 s</span>
+      </div>
+
+      <!-- 2×2 grid -->
+      <div class="plot-grid-2x2">
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Raw signal — LFP</span>
+            <span class="plot-badge active">Detected pulses</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">V</span>
+              <button class="plot-max-btn" data-max="voltage-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="voltage-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Filtered signal — β</span>
+            <span class="plot-badge active">Detected pulses</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">V</span>
+              <button class="plot-max-btn" data-max="filtered-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="filtered-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Envelope — magnitude</span>
+            <span class="plot-badge active" id="mag-badge">Threshold 200.0 mV</span>
+            <div class="plot-hdr-right">
+              <div class="seg" id="env-y-seg">
+                <button data-envy="fit" class="active" title="Fits the axis to the data while keeping the threshold visible">Fit</button>
+                <button data-envy="log" title="Logarithmic scale: reveals small oscillations near zero">Log</button>
+                <button data-envy="full" title="Full range 0–1650 mV">Full</button>
+              </div>
+              <span class="plot-unit">mV</span>
+              <button class="plot-max-btn" data-max="magnitude-stream-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="magnitude-stream-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">Phase — Hilbert</span>
+            <span class="plot-badge active" id="phase-badge">±10° · target 0°</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">°</span>
+              <button class="plot-max-btn" data-max="phase-stream-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="phase-stream-plot"></div>
+        </div>
+      </div>
+
+      <!-- PSD as a collapsible drawer -->
+      <div class="psd-strip collapsed" id="psd-strip">
+        <div class="plot-hdr" id="fft-panel-title">
+          <span class="plot-title" id="psd-toggle-title">▸ Welch PSD — Power Spectrum 1–250 Hz</span>
+          <div class="plot-hdr-right">
+            <button id="toggle-spectrogram-btn" class="btn-toggle-spectrogram" onclick="event.stopPropagation();toggleSpectrogramMode();">View Spectrogram</button>
+            <span class="plot-unit">dB/Hz</span>
+          </div>
+        </div>
+        <div class="plot-body" id="fft-plot"></div>
+      </div>
+
+      <div class="console-strip" id="console-strip-stream">
+        <div class="console-status-bar" onclick="toggleConsole('console-strip-stream')">
+          <button class="console-toggle-btn" tabindex="-1">&gt;_</button>
+          <div class="console-last-line" id="console-last-stream">—</div>
+          <span class="console-chevron">▲</span>
+          <button class="btn-clear-console" onclick="event.stopPropagation();document.getElementById('clear-console').click();">×</button>
+        </div>
+        <div class="console-body">
+          <div id="console-stream"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BETA-HFO ── -->
+    <div class="tab-panel" id="panel-hfo" hidden>
+      <div class="hfo-grid">
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">PAC Comodulogram</span>
+            <span class="plot-badge active">β phase × HFO amplitude</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">MVL</span>
+              <button class="plot-max-btn" data-max="pac-comodulogram" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="pac-comodulogram"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">MVL — Complex plane</span>
+            <div class="plot-hdr-right">
+              <span class="plot-badge active">Mean vector</span>
+              <button class="plot-max-btn" data-max="mvl-polar-plot" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="mvl-polar-plot"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">HFO amplitude by β phase</span>
+            <span class="plot-badge active">Coupling histogram</span>
+            <div class="plot-hdr-right">
+              <span class="plot-unit">mV</span>
+              <button class="plot-max-btn" data-max="hfo-phase-hist" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="hfo-phase-hist"></div>
+        </div>
+
+        <div class="plot-cell">
+          <div class="plot-hdr">
+            <span class="plot-title">MVL — Time evolution</span>
+            <div class="plot-hdr-right">
+              <span class="plot-badge neutral">Window 1.0 s</span>
+              <span class="plot-unit">MVL</span>
+              <button class="plot-max-btn" data-max="hfo-mvl-time" title="Maximize">⤢</button>
+            </div>
+          </div>
+          <div class="plot-body" id="hfo-mvl-time"></div>
+        </div>
+
+      </div>
+
+      <div class="console-strip" id="console-strip-hfo">
+        <div class="console-status-bar" onclick="toggleConsole('console-strip-hfo')">
+          <button class="console-toggle-btn" tabindex="-1">&gt;_</button>
+          <div class="console-last-line" id="console-last-hfo">—</div>
+          <span class="console-chevron">▲</span>
+          <button class="btn-clear-console" onclick="event.stopPropagation();document.getElementById('clear-console').click();">×</button>
+        </div>
+        <div class="console-body">
+          <div id="console-hfo"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== MAXIMIZE OVERLAY ===== -->
+<div id="plot-overlay" class="plot-overlay">
+  <button class="plot-overlay-close" id="plot-overlay-close">✕ Close</button>
+  <div class="plot-overlay-inner" id="plot-overlay-inner"></div>
+</div>
+
+<!-- ===== RECORDINGS MODAL ===== -->
+<div id="recordings-modal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Available Recordings</h2>
+      <button id="close-modal" class="btn" style="width:auto;height:34px;padding:0 14px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="recordings-list" class="recordings-list">
+        <p class="loading-text">Loading recordings...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/proto.js?v=2"></script>
+<script src="/static/js/app.js?v=14"></script>
+<script src="/static/js/easteregg.js?v=1"></script>
+<script src="/static/js/ui-v5.js?v=1"></script>
+
+</body>
+</html>

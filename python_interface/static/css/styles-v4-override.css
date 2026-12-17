@@ -1,0 +1,303 @@
+/* ================================================================
+   aDBSinador — Redesign v4 OVERRIDE
+   Append at the end of styles.css (or link it as a second sheet)
+   Fixes: squashed PSD · invisible console · low-contrast rail
+   ================================================================ */
+
+/* ── REDEFINED VARIABLES ─────────────────────────────────────────── */
+:root {
+  --rail-w:              248px;   /* was 210px  → more room for the controls */
+  --psd-h:               320px;   /* PSD/espectrograma con respiro vertical  */
+  --console-h:            20px;   /* barra de estado siempre visible          */
+  --console-expanded-h:  152px;   /* altura del drawer cuando abierto         */
+
+  /* Contraste mejorado para etiquetas */
+  --t2-boosted: #b0b0b0;          /* reemplaza --t2 (#8a8a8a) en rail        */
+}
+
+/* ================================================================
+   PROBLEMA 3 — Rail izquierdo: densidad media, mejor contraste
+   ================================================================ */
+
+/* More readable section headers */
+.rail-hdr-title {
+  font-size: 9px;
+  color: var(--t2-boosted);
+  letter-spacing: 0.09em;
+}
+
+/* Parameter labels → from 8px #8a8a8a to 9.5px #b0b0b0 */
+.p-name {
+  font-size: 9.5px;
+  color: var(--t2-boosted);
+  letter-spacing: 0.01em;
+}
+
+/* Larger orange values */
+.p-val {
+  font-size: 11px;
+}
+
+/* Slider: more visible track, 14×14 thumb */
+input[type="range"] {
+  height: 3px;
+  background: #2e2e2e;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border-width: 2px;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border-width: 2px;
+}
+
+input[type="range"]:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(232,96,31,0.25);
+}
+
+/* Number inputs → 11px, wider */
+input[type="number"].num-input {
+  width: 68px;
+  font-size: 11px;
+  padding: 4px 6px;
+  border-color: var(--border-2);
+}
+
+input[type="number"].num-input:hover {
+  border-color: var(--border-3);
+}
+
+/* Inputs de texto → 11px */
+input[type="text"].text-input {
+  font-size: 11px;
+  padding: 5px 8px;
+}
+
+/* Selects principales */
+select.sel-input {
+  font-size: 11px;
+  padding: 5px 6px;
+}
+
+/* Small selects (stream bar) */
+select.sel-sm {
+  font-size: 10px;
+  padding: 3px 6px;
+}
+
+/* Botones: font 10px, padding generoso */
+.btn {
+  font-size: 10px;
+  padding: 8px 10px;
+  letter-spacing: 0.05em;
+}
+
+/* Toggle: 38×19, knob 15px */
+.toggle-track {
+  width: 38px;
+  height: 19px;
+}
+
+.toggle-track::after {
+  width: 15px;
+  height: 15px;
+}
+
+.toggle-input:checked + .toggle-track::after {
+  transform: translateX(19px);
+}
+
+.toggle-label {
+  font-size: 9.5px;
+  color: var(--t2-boosted);
+}
+
+/* Labels del stream-bar */
+.sb-label {
+  font-size: 8.5px;
+  color: var(--t2-boosted);
+}
+
+/* Recording status */
+.recording-status {
+  font-size: 8px;
+}
+
+.info-label { font-size: 8px; }
+.info-value { font-size: 9px; }
+
+/* ================================================================
+   PROBLEMA 1 — PSD Welch / espectrograma: altura ampliada
+   ================================================================ */
+
+.psd-strip {
+  height: var(--psd-h);           /* ~290px usable for Plotly */
+  min-height: var(--psd-h);       /* evita colapso en flex */
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   PROBLEMA 2 — Console: drawer colapsable con barra de estado
+   ================================================================ */
+
+/* Sobreescribe la regla original de .console-strip */
+.console-strip {
+  height: var(--console-h);            /* 20px: solo barra de estado */
+  background: #050505;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: height 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+/* Estado expandido */
+.console-strip.open {
+  height: var(--console-expanded-h);   /* 152px */
+}
+
+/* Barra de estado siempre visible (20px) */
+.console-status-bar {
+  height: var(--console-h);
+  min-height: var(--console-h);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  cursor: pointer;                      /* click en barra = toggle */
+  user-select: none;
+}
+
+.console-status-bar:hover {
+  background: rgba(255,255,255,0.02);
+}
+
+/* >_ button */
+.console-toggle-btn {
+  font-family: var(--font-data);
+  font-size: 8.5px;
+  color: var(--orange);
+  opacity: 0.55;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 1px 3px;
+  flex-shrink: 0;
+  transition: opacity 0.12s;
+  line-height: 1;
+}
+
+.console-toggle-btn:hover,
+.console-strip.open .console-toggle-btn {
+  opacity: 1;
+}
+
+/* Chevron de estado open/closed */
+.console-chevron {
+  font-family: var(--font-data);
+  font-size: 7px;
+  color: var(--t3);
+  flex-shrink: 0;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  opacity: 0.6;
+}
+
+.console-strip.open .console-chevron {
+  transform: rotate(180deg);
+}
+
+/* Last line on the status bar */
+.console-last-line {
+  flex: 1;
+  font-family: var(--font-data);
+  font-size: 8.5px;
+  color: var(--t2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.console-last-line.is-error   { color: rgba(239,68,68,0.9); }
+.console-last-line.is-success { color: rgba(16,185,129,0.8); }
+.console-last-line.is-warning { color: rgba(245,158,11,0.8); }
+
+/* Cuerpo expandible con el log real */
+.console-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 6px 34px;  /* izquierda alineada con el >_ */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Inside the drawer, more readable lines */
+.console-body .console-line {
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+/* Line count (badge) */
+.console-count {
+  font-family: var(--font-data);
+  font-size: 7px;
+  color: var(--t3);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  padding: 0 5px;
+  flex-shrink: 0;
+  line-height: 1.6;
+}
+
+/* Heredado del CSS original — override display */
+#console,
+#console-stream,
+#console-hfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-family: var(--font-data);
+  font-size: 9px;
+  gap: 1px;
+  overflow: hidden;
+}
+
+/* ================================================================
+   AJUSTE: que el layout del Stream siga funcionando sin scroll
+   La suma de alturas en panel-stream:
+     stream-bar:   30px
+     plot-grid:    flex:1 (ocupa el resto)
+     psd-strip:   200px
+     console:      20px (colapsado) / 152px (expandido)
+   Total fijo aprox: 30 + 200 + 20 = 250px → el grid absorbe el resto ✓
+   Con console abierto: 30 + 200 + 152 = 382px → el grid se comprime ✓
+   ================================================================ */
+
+/* Asegurar que el grid no tenga min-height hardcoded */
+#panel-stream .plot-grid-2x2 {
+  min-height: 0;
+}
+
+/* ===== Stimulation Mode =====
+ * When the "Amplitude-based stimulation" toggle is ON, the controls specific to
+ * Phase+Amplitude (phase threshold, target phase, delay) are dimmed and stop
+ * accepting interaction.
+ */
+.disabled-section {
+  pointer-events: none;
+  opacity: 0.45;
+  transition: opacity 0.18s ease;
+}
