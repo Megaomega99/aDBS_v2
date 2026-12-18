@@ -163,6 +163,11 @@ class ArduinoController:
         logger.warning("Sin confirmación de %r tras %d intentos", cmd.strip(), max_retries)
         return False, None
 
+    def _send_command_expect_prefix(self, cmd: str, prefix: str) -> Optional[str]:
+        """Envía una consulta (GET_*) y devuelve la línea que empieza por `prefix`, o None."""
+        ok, response = self._send_command_expect_ok(cmd, expected_prefix=prefix)
+        return response if ok else None
+
     def send_filter_coefficients(self, params: Dict) -> bool:
         """
         Envía coeficientes IIR normalizados (double) y umbrales en mV vía SET_ALL.

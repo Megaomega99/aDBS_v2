@@ -1447,7 +1447,11 @@ async def select_estimator(req: EstimatorSelectRequest):
             return {"success": False, "message": f"Failed to send SSPE DARE preset ({resp_sspe})"}
 
     if req.estimator_id == 3 and req.center_freq is not None:
-        bw = req.bandwidth if req.bandwidth is not None else max(req.center_freq * 0.5, 2.0)
+        # ecHT always uses BW = f0/2 (Schreglmann 2021; floor 2 Hz, same as firmware
+        # applySetAll). The UI bandwidth slider belongs to the HILBERT127 IIR: a narrow
+        # value (e.g. 2 Hz) is below the 3.9 Hz bin spacing of the 128-pt @ 500 Hz
+        # window and makes ecHT under-estimate the envelope so it never crosses threshold.
+        bw = max(req.center_freq * 0.5, 2.0)
         min_amp = req.echt_min_amp_mv if req.echt_min_amp_mv is not None else 0.0
         ok_echt = await asyncio.to_thread(arduino.set_echt_params, req.center_freq, bw, min_amp)
         if not ok_echt:

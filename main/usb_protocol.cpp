@@ -123,7 +123,7 @@ esp_err_t UsbProtocol::start()
     BaseType_t ok = xTaskCreatePinnedToCore(
         &UsbProtocol::ioTaskEntry,
         "adbs_usb_io",
-        4096U,
+        kIoTaskStackBytes,
         this,
         6, // Core 0 medium priority; never preempts Core 1 RT DSP
         &io_task_handle_,

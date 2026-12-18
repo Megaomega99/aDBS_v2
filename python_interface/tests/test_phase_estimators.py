@@ -239,6 +239,26 @@ def test_api_estimator_get_and_validation(monkeypatch):
     assert r_bad.status_code == 422
 
 
+@pytest.mark.parametrize("fc,slider_bw,expected_bw", [
+    (50.0, 2.0, 25.0),   # narrow IIR slider must NOT leak into ecHT (Schreglmann: BW = f0/2)
+    (50.0, 40.0, 25.0),  # nor a wide one
+    (3.0, 10.0, 2.0),    # floor of 2 Hz, mirrors firmware applySetAll()
+])
+def test_api_estimator_echt_always_uses_half_center_freq_bandwidth(monkeypatch, fc, slider_bw, expected_bw):
+    monkeypatch.setattr(web_server.arduino, "connected", True)
+    set_echt = MagicMock(return_value=True)
+    monkeypatch.setattr(web_server.arduino, "set_echt_params", set_echt)
+    monkeypatch.setattr(web_server.arduino, "set_estimator",
+                        MagicMock(return_value=(True, "OK:ESTIMATOR_SET:3:ECHT")))
+    monkeypatch.setattr(web_server.arduino, "get_estimator_status", MagicMock(return_value=None))
+    client = TestClient(web_server.app)
+
+    r = client.post("/api/estimator", json={"estimator_id": 3, "center_freq": fc, "bandwidth": slider_bw})
+
+    assert r.status_code == 200 and r.json()["success"] is True
+    set_echt.assert_called_once_with(fc, pytest.approx(expected_bw), 0.0)
+
+
 def test_api_sspe_calibrate_offline_signal(monkeypatch):
     monkeypatch.setattr(web_server.arduino, "connected", False)
     client = TestClient(web_server.app)

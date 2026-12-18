@@ -165,6 +165,37 @@ def test_commands_acquire_the_port_lock(method, args):
     assert blocked == [True]
 
 
+def test_get_estimator_status_queries_the_board_end_to_end():
+    """
+    Regresión: get_estimator_status llamaba a _send_command_expect_prefix, que no
+    existía; POST /api/estimator devolvía 500 tras cambiar de estimador.
+    """
+    ctrl = make_controller([[b"ESTIMATOR:3,ECHT,0.00,10.00,0.012566371,0.00062831853,50.00,25.00\n"]])
+
+    est = ctrl.get_estimator_status()
+
+    assert ctrl.serial_port.writes == [b"GET_ESTIMATOR\n"]
+    assert est is not None
+    assert est["estimator_id"] == 3
+    assert est["name"] == "ECHT"
+    assert est["echt_fc_hz"] == pytest.approx(50.0)
+    assert est["echt_bw_hz"] == pytest.approx(25.0)
+
+
+def test_get_perf_telemetry_queries_the_board_end_to_end():
+    ctrl = make_controller([[b"PERF:WIN=7,FS=5000.00,DSP_AVG=6.04,EST=ECHT,OVF=0\n"]])
+
+    perf = ctrl.get_perf_telemetry()
+
+    assert ctrl.serial_port.writes == [b"GET_PERF\n"]
+    assert perf == {"win": 7, "fs": 5000.0, "dsp_avg": 6.04, "est": "ECHT", "ovf": 0}
+
+
+def test_query_without_reply_returns_none():
+    ctrl = make_controller([[], [], []])
+    assert ctrl.get_estimator_status() is None
+
+
 def test_reset_sends_reset_command():
     ctrl = make_controller([[b"OK:DEFAULT_RESTORED:HILBERT_GAIN=0.6974\n"]])
     assert ctrl.reset_to_defaults() is True

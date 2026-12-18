@@ -50,6 +50,11 @@ static constexpr uint32_t kPacketPayloadLen        = 34U;
 static constexpr uint32_t kCommandModeDurationMs   = 200U;
 static constexpr uint32_t kCmdBufferSize           = 384U;
 static constexpr uint32_t kTxQueuePackets          = 64U; // 64 ms cushion @ 1000 Hz
+// adbs_usb_io stack (bytes). SET_ALL/RESET build EchtEstimator + SspeEstimator
+// temporaries on this stack: worst-case chain measured with -fstack-usage is
+// ~6.2 KB (processCommand 816 + applySetAll 2640 + EchtEstimator::configure
+// 2192 + loop/entry ~0.5 KB). 4 KB overflowed the canary and rebooted the chip.
+static constexpr uint32_t kIoTaskStackBytes        = 10240U;
 
 struct TelemetryPacketV2 {
     uint32_t sample_index;
